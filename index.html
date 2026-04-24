@@ -193,6 +193,121 @@
             display: block;
         }
 
+        /* ===== 로그인 화면 스타일 ===== */
+        .login-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .login-overlay.hidden {
+            display: none;
+        }
+
+        .login-box {
+            background: white;
+            padding: 40px 35px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            text-align: center;
+            width: 90%;
+            max-width: 400px;
+            animation: slideUp 0.5s ease;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .login-box .login-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+
+        .login-box h2 {
+            color: #667eea;
+            font-size: 1.5em;
+            margin-bottom: 6px;
+        }
+
+        .login-box .login-subtitle {
+            color: #999;
+            font-size: 0.9em;
+            margin-bottom: 25px;
+        }
+
+        .login-box input[type="password"] {
+            width: 100%;
+            padding: 14px 18px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            outline: none;
+            transition: border-color 0.3s;
+            text-align: center;
+            letter-spacing: 3px;
+        }
+
+        .login-box input[type="password"]:focus {
+            border-color: #667eea;
+        }
+
+        .login-box input[type="password"].error {
+            border-color: #ef4444;
+            animation: shake 0.4s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25%      { transform: translateX(-8px); }
+            75%      { transform: translateX(8px); }
+        }
+
+        .login-box .login-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.05em;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .login-box .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .login-box .login-error-msg {
+            color: #ef4444;
+            font-size: 0.85em;
+            margin-top: 12px;
+            min-height: 1.2em;
+        }
+
+        .dashboard-container {
+            display: none;
+        }
+
+        .dashboard-container.visible {
+            display: block;
+        }
+
+        .login-footer {
+            color: #bbb;
+            font-size: 0.75em;
+            margin-top: 20px;
+        }
+
         @media (max-width: 768px) {
             .grid-2 {
                 grid-template-columns: 1fr;
@@ -209,7 +324,20 @@
     </style>
 </head>
 <body>
-    <div class="dashboard-container">
+    <!-- 관리자 로그인 화면 -->
+    <div class="login-overlay" id="loginOverlay">
+        <div class="login-box">
+            <div class="login-icon">🔐</div>
+            <h2>관리자 로그인</h2>
+            <p class="login-subtitle">개인정보 보호를 위해 비밀번호를 입력해주세요</p>
+            <input type="password" id="loginPassword" placeholder="비밀번호 입력" autocomplete="off">
+            <button class="login-btn" id="loginBtn" onclick="handleLogin()">로그인</button>
+            <div class="login-error-msg" id="loginError"></div>
+            <div class="login-footer">Developed by K.G.B | Oseong Vibe Coding EduHub</div>
+        </div>
+    </div>
+
+    <div class="dashboard-container" id="dashboardContainer">
         <div class="header">
             <h1>📊 2025학년도 기초기본학력보장 프로그램</h1>
             <p>만족도 조사 분석 및 차기년도 계획 수립 대시보드</p>
@@ -360,6 +488,39 @@
     </div>
 
     <script>
+        // ===== 관리자 로그인 처리 =====
+        const ADMIN_PASSWORD = 'oseong2026';
+        let loginAttempts = 0;
+
+        function handleLogin() {
+            const input = document.getElementById('loginPassword');
+            const errorMsg = document.getElementById('loginError');
+            const password = input.value.trim();
+
+            if (password === ADMIN_PASSWORD) {
+                document.getElementById('loginOverlay').classList.add('hidden');
+                document.getElementById('dashboardContainer').classList.add('visible');
+                initCharts();
+            } else {
+                loginAttempts++;
+                input.classList.add('error');
+                errorMsg.textContent = loginAttempts >= 3
+                    ? `비밀번호가 틀렸습니다. (${loginAttempts}회 실패)`
+                    : '비밀번호가 올바르지 않습니다.';
+                setTimeout(() => input.classList.remove('error'), 400);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const pwInput = document.getElementById('loginPassword');
+            pwInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') handleLogin();
+            });
+            pwInput.focus();
+        });
+
+        // ===== 차트 초기화 (로그인 성공 후 실행) =====
+        function initCharts() {
         // 차트 기본 설정
         Chart.defaults.font.family = "'Segoe UI', Toto, sans-serif";
         Chart.defaults.font.size = 13;
@@ -689,7 +850,13 @@
             }
         });
 
-        // 탭 전환 함수
+        // 탭 전환 함수 (global scope)
+        // 요약 카드 애니메이션
+            animateValue('overallSatisfaction', 0, 85.3, 1500);
+            animateValue('studentSatisfaction', 0, 76.4, 1500);
+            animateValue('parentSatisfaction', 0, 84.9, 1500);
+        } // initCharts 함수 닫기
+
         function showTab(tabName) {
             const tabs = document.querySelectorAll('.tab');
             const contents = document.querySelectorAll('.tab-content');
@@ -700,13 +867,6 @@
             event.target.classList.add('active');
             document.getElementById(tabName).classList.add('active');
         }
-
-        // 요약 카드 애니메이션
-        window.addEventListener('load', () => {
-            animateValue('overallSatisfaction', 0, 85.3, 1500);
-            animateValue('studentSatisfaction', 0, 76.4, 1500);
-            animateValue('parentSatisfaction', 0, 84.9, 1500);
-        });
 
         function animateValue(id, start, end, duration) {
             const obj = document.getElementById(id);
